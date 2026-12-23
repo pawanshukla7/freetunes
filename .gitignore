@@ -1,4 +1,6 @@
 build/
+/FreeTunes.apk
+/FreeTunes.apk.idsig
 *.jks
 *.keystore
 *.part
