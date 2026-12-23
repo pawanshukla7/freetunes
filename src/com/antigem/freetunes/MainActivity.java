@@ -135,7 +135,31 @@ public class MainActivity extends Activity implements MusicService.UiListener {
         Button searchBtn = button("Search");
         searchRow.addView(searchBtn);
         discoverView.addView(searchRow);
-        searchStatus = text("Search public-domain and Creative Commons audio on Internet Archive.", 13);
+
+        TextView catLabel = text("Categories", 13);
+        catLabel.setPadding(0, dp(8), 0, dp(4));
+        discoverView.addView(catLabel);
+        android.widget.HorizontalScrollView catScroll = new android.widget.HorizontalScrollView(this);
+        catScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout catRow = new LinearLayout(this);
+        catRow.setOrientation(LinearLayout.HORIZONTAL);
+        String[] cats = new String[]{"Pop","Rock","Jazz","Classical","Hip Hop","Electronic","Lo-Fi","Ambient","Acoustic","Folk","Blues","Instrumental"};
+        for (final String c : cats) {
+            Button chip = button(c);
+            chip.setTextSize(12);
+            chip.setTextColor(Color.rgb(18, 18, 18));
+            chip.setBackgroundColor(Color.rgb(232, 245, 233));
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, dp(38));
+            clp.rightMargin = dp(8);
+            chip.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) { searchInput.setText(c); doSearch(c); }
+            });
+            catRow.addView(chip, clp);
+        }
+        catScroll.addView(catRow);
+        discoverView.addView(catScroll, new LinearLayout.LayoutParams(-1, -2));
+
+        searchStatus = text("Pick a category or search public-domain and Creative Commons audio on Internet Archive.", 13);
         searchStatus.setPadding(0, dp(8), 0, dp(8));
         discoverView.addView(searchStatus);
         resultsBox = new LinearLayout(this);
@@ -223,7 +247,7 @@ public class MainActivity extends Activity implements MusicService.UiListener {
             public void onClick(View v) { showTab(2); refreshOffline(); }
         });
         searchBtn.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { doSearch(); }
+            public void onClick(View v) { doSearch(null); }
         });
         playUrl.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { handleUrl(false); }
@@ -332,14 +356,14 @@ public class MainActivity extends Activity implements MusicService.UiListener {
         return sb.toString();
     }
 
-    private void doSearch() {
-        final String q = searchInput.getText().toString().trim();
+    private void doSearch(String forced) {
+        final String q = (forced != null && !forced.trim().isEmpty()) ? forced.trim() : searchInput.getText().toString().trim();
         if (q.isEmpty()) {
             Toast.makeText(this, "Type something to search", Toast.LENGTH_SHORT).show();
             return;
         }
         resultsBox.removeAllViews();
-        searchStatus.setText("Searching...");
+        searchStatus.setText("Loading " + q + "...");
         pool.execute(new Runnable() {
             public void run() {
                 final List<Track> found = new ArrayList<Track>();
