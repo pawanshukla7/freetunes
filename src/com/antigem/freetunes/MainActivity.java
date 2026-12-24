@@ -61,9 +61,10 @@ public class MainActivity extends Activity implements MusicService.UiListener {
     private LinearLayout resultsBox, offlineBox;
     private TextView searchStatus, urlStatus, nowTitle;
     private EditText searchInput, urlInput, titleInput;
-    private Button playPauseBtn;
+    private Button playPauseBtn, artistModeBtn;
     private SeekBar seekBar;
     private boolean seeking = false;
+    private boolean artistMode = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -132,32 +133,23 @@ public class MainActivity extends Activity implements MusicService.UiListener {
         searchInput.setHint("Search free music (artist, title, genre)");
         searchInput.setSingleLine(true);
         searchRow.addView(searchInput, new LinearLayout.LayoutParams(0, -2, 1));
+        artistModeBtn = button("Artist");
+        artistModeBtn.setTextSize(12);
+        artistModeBtn.setTextColor(Color.rgb(18, 18, 18));
+        artistModeBtn.setBackgroundColor(Color.rgb(232, 245, 233));
+        searchRow.addView(artistModeBtn);
         Button searchBtn = button("Search");
         searchRow.addView(searchBtn);
         discoverView.addView(searchRow);
 
-        TextView catLabel = text("Categories", 13);
-        catLabel.setPadding(0, dp(8), 0, dp(4));
-        discoverView.addView(catLabel);
-        android.widget.HorizontalScrollView catScroll = new android.widget.HorizontalScrollView(this);
-        catScroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout catRow = new LinearLayout(this);
-        catRow.setOrientation(LinearLayout.HORIZONTAL);
-        String[] cats = new String[]{"Pop","Rock","Jazz","Classical","Hip Hop","Electronic","Lo-Fi","Ambient","Acoustic","Folk","Blues","Instrumental"};
-        for (final String c : cats) {
-            Button chip = button(c);
-            chip.setTextSize(12);
-            chip.setTextColor(Color.rgb(18, 18, 18));
-            chip.setBackgroundColor(Color.rgb(232, 245, 233));
-            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, dp(38));
-            clp.rightMargin = dp(8);
-            chip.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) { searchInput.setText(c); doSearch(c); }
-            });
-            catRow.addView(chip, clp);
-        }
-        catScroll.addView(catRow);
-        discoverView.addView(catScroll, new LinearLayout.LayoutParams(-1, -2));
+        addCategoryRow(discoverView, "Languages",
+                new String[]{"Hindi","Bhojpuri","Punjabi","Tamil","Telugu","Bengali","Marathi","Urdu","English","Nepali"});
+        addCategoryRow(discoverView, "Moods & Occasions",
+                new String[]{"Sad","Party","Happy","Romantic","Relax","Devotional","Dance","Motivation","Sleep","Patriotic"});
+        addCategoryRow(discoverView, "Genres",
+                new String[]{"Pop","Rock","Jazz","Classical","Hip Hop","Electronic","Lo-Fi","Ambient","Acoustic","Folk","Blues","Instrumental","Bhajan","Ghazal","Qawwali"});
+        addCategoryRow(discoverView, "Artists",
+                new String[]{"Lata Mangeshkar","Kishore Kumar","M. S. Subbulakshmi","Pawan Singh","Rabindranath Tagore"}, true);
 
         searchStatus = text("Pick a category or search public-domain and Creative Commons audio on Internet Archive.", 13);
         searchStatus.setPadding(0, dp(8), 0, dp(8));
@@ -246,6 +238,14 @@ public class MainActivity extends Activity implements MusicService.UiListener {
         tOffline.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { showTab(2); refreshOffline(); }
         });
+        artistModeBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                artistMode = !artistMode;
+                artistModeBtn.setBackgroundColor(artistMode ? Color.rgb(29, 185, 84) : Color.rgb(232, 245, 233));
+                artistModeBtn.setTextColor(artistMode ? Color.WHITE : Color.rgb(18, 18, 18));
+                searchInput.setHint(artistMode ? "Search by artist name" : "Search free music (artist, title, genre)");
+            }
+        });
         searchBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { doSearch(null); }
         });
@@ -278,6 +278,43 @@ public class MainActivity extends Activity implements MusicService.UiListener {
                 if (bound && service != null) service.seekTo(s.getProgress());
             }
         });
+    }
+
+    private void addCategoryRow(LinearLayout parent, String label, String[] items) {
+        addCategoryRow(parent, label, items, false);
+    }
+
+    private void addCategoryRow(LinearLayout parent, String label, String[] items, boolean artists) {
+        TextView tv = text(label, 13);
+        tv.setPadding(0, dp(8), 0, dp(4));
+        parent.addView(tv);
+        android.widget.HorizontalScrollView scroller = new android.widget.HorizontalScrollView(this);
+        scroller.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        for (final String item : items) {
+            Button chip = button(item);
+            chip.setTextSize(12);
+            chip.setTextColor(Color.rgb(18, 18, 18));
+            chip.setBackgroundColor(Color.rgb(232, 245, 233));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, dp(38));
+            lp.rightMargin = dp(8);
+            final String query = artists
+                    ? "mediatype:audio AND creator:(" + item.replace("\"", "") + ")"
+                    : "mediatype:audio AND (title:(" + item.replace("\"", "") + ") OR creator:(" + item.replace("\"", "") + ") OR subject:(" + item.replace("\"", "") + "))";
+            chip.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    artistMode = false;
+                    artistModeBtn.setBackgroundColor(Color.rgb(232, 245, 233));
+                    artistModeBtn.setTextColor(Color.rgb(18, 18, 18));
+                    searchInput.setText(item);
+                    doSearch(query);
+                }
+            });
+            row.addView(chip, lp);
+        }
+        scroller.addView(row);
+        parent.addView(scroller, new LinearLayout.LayoutParams(-1, -2));
     }
 
     private void showTab(int which) {
@@ -356,30 +393,37 @@ public class MainActivity extends Activity implements MusicService.UiListener {
         return sb.toString();
     }
 
-    private void doSearch(String forced) {
-        final String q = (forced != null && !forced.trim().isEmpty()) ? forced.trim() : searchInput.getText().toString().trim();
-        if (q.isEmpty()) {
+    private void doSearch(String lucene) {
+        final String raw = searchInput.getText().toString().trim();
+        if (lucene == null && raw.isEmpty()) {
             Toast.makeText(this, "Type something to search", Toast.LENGTH_SHORT).show();
             return;
         }
+        final String query = lucene != null ? lucene : (artistMode
+                ? "mediatype:audio AND creator:(" + raw + ")"
+                : "mediatype:audio AND (title:(" + raw + ") OR creator:(" + raw + ") OR subject:(" + raw + "))");
+        final String label = raw.isEmpty() ? "category" : raw;
         resultsBox.removeAllViews();
-        searchStatus.setText("Loading " + q + "...");
+        searchStatus.setText("Loading " + label + "...");
         pool.execute(new Runnable() {
             public void run() {
                 final List<Track> found = new ArrayList<Track>();
                 try {
-                    String query = "mediatype:audio AND (" +
-                            "title:(" + q + ") OR creator:(" + q + ") OR subject:(" + q + "))";
                     String api = "https://archive.org/advancedsearch.php?q=" +
                             URLEncoder.encode(query, "UTF-8") +
-                            "&fl[]=identifier&fl[]=title&fl[]=creator&rows=12&page=1&output=json";
+                            "&fl[]=identifier&fl[]=title&fl[]=creator&rows=24&page=1&output=json";
                     JSONObject resp = new JSONObject(fetch(api));
                     JSONArray docs = resp.getJSONObject("response").getJSONArray("docs");
+                    java.util.regex.Pattern spoken = java.util.regex.Pattern.compile(
+                            "(?i)(bulletin|news|podcast|episode|" +
+                            "(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\s+\\d{1,2},?\\s+\\d{4}|" +
+                            "\\d{4}-\\d{2}-\\d{2})");
                     for (int i = 0; i < docs.length() && found.size() < 8; i++) {
                         JSONObject d = docs.getJSONObject(i);
                         String id = d.optString("identifier", "");
                         if (id.isEmpty()) continue;
                         String title = d.optString("title", id);
+                        if (spoken.matcher(title).find()) continue;
                         Object creatorObj = d.opt("creator");
                         String creator = creatorObj instanceof JSONArray
                                 ? ((JSONArray) creatorObj).optString(0, "")
