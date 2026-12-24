@@ -142,12 +142,16 @@ public class MainActivity extends Activity implements MusicService.UiListener {
         searchRow.addView(searchBtn);
         discoverView.addView(searchRow);
 
+        addCategoryRow(discoverView, "Bhajan & Devotional",
+                new String[]{"Bhajan","Bhakti","Kirtan","Aarti","Shabad","Hanuman Chalisa","Satsang","Devotional"});
+        addCategoryRow(discoverView, "Bhajan Artists",
+                new String[]{"Anup Jalota","Jagjit Singh","M. S. Subbulakshmi","Pandit Jasraj","Hariharan","Suresh Wadkar","Lata Mangeshkar","Asha Bhosle"}, true);
         addCategoryRow(discoverView, "Languages",
                 new String[]{"Hindi","Bhojpuri","Punjabi","Tamil","Telugu","Bengali","Marathi","Urdu","English","Nepali"});
         addCategoryRow(discoverView, "Moods & Occasions",
                 new String[]{"Sad","Party","Happy","Romantic","Relax","Devotional","Dance","Motivation","Sleep","Patriotic"});
         addCategoryRow(discoverView, "Genres",
-                new String[]{"Pop","Rock","Jazz","Classical","Hip Hop","Electronic","Lo-Fi","Ambient","Acoustic","Folk","Blues","Instrumental","Bhajan","Ghazal","Qawwali"});
+                new String[]{"Pop","Rock","Jazz","Classical","Hip Hop","Electronic","Lo-Fi","Ambient","Acoustic","Folk","Blues","Instrumental","Ghazal","Qawwali"});
         addCategoryRow(discoverView, "Artists",
                 new String[]{"Lata Mangeshkar","Kishore Kumar","M. S. Subbulakshmi","Pawan Singh","Rabindranath Tagore"}, true);
 
